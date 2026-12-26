@@ -1,6 +1,6 @@
 {
   "name": "space-command-palette",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Context-aware command palettes and radial menus for Obsidian Workspaces.",
   "private": true,
   "type": "module",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0
+
+- Official stable release of Space Command Palette.
+- Plugin behavior is unchanged from 0.2.0.
+- Updated the English, Russian, and Simplified Chinese documentation with screenshots and a demo.
+
 ## 0.2.0 — 2026-10-31
 
 - Integrated Oxill Pie Menu into Space Command Palette.
