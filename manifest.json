@@ -1,7 +1,7 @@
 {
   "id": "space-command-palette",
   "name": "Space Command Palette",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.13.0",
   "description": "Open context-aware command palettes and radial menus for each saved Workspace.",
   "author": "oxill",

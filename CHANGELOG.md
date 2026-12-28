@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Keep the outer radial ring inside the window.
+- Preserve global menu inheritance until a workspace menu is edited.
+- Refresh the status indicator when Workspaces is toggled without an active layout.
+- Close the icon picker when settings are refreshed or closed, or when the plugin unloads.
+
 ## 1.0.0
 
 - Official stable release of Space Command Palette.
