@@ -39,6 +39,8 @@ class DeleteWorkspaceModal extends Modal {
 }
 
 export class PieMenuSettingTab extends PluginSettingTab {
+  private iconPicker: IconPicker | null = null;
+  private inheritedItems: PieItem[] | null = null;
   private dragged: { owner: ItemOwner; index: number } | null = null;
   private selectedItem: PieItem | null = null;
   private selectedFolder: CommandFolder | null = null;
@@ -52,7 +54,14 @@ export class PieMenuSettingTab extends PluginSettingTab {
 
   constructor(app: App, private readonly plugin: SpaceCommandPalettePlugin) { super(app, plugin); }
 
+  hide(): void {
+    this.iconPicker?.close();
+    this.iconPicker = null;
+  }
+
   display(): void {
+    this.hide();
+    this.inheritedItems = null;
     this.containerEl.empty();
     this.containerEl.addClass("oxpm-settings");
     this.itemElements = new WeakMap();
@@ -74,6 +83,7 @@ export class PieMenuSettingTab extends PluginSettingTab {
     const content = this.settingsContentEl;
     const workspaceHost = this.workspaceHostEl;
     if (!content || !workspaceHost) return;
+    this.hide();
     content.empty(); workspaceHost.empty();
     this.itemElements = new WeakMap(); this.previewElements = new WeakMap();
     this.navigationButtons.forEach((button, id) => button.toggleClass("is-active", id === this.selectedSection));
@@ -162,9 +172,9 @@ export class PieMenuSettingTab extends PluginSettingTab {
     const copy = button.createSpan({ cls: "oxpm-workspace-copy" });
     copy.createSpan({ cls: "oxpm-workspace-name", text: label });
     if (detail) copy.createSpan({ cls: "oxpm-workspace-detail", text: detail });
-    button.addEventListener("click", async () => {
+    button.addEventListener("click", () => {
       this.selectedWorkspace = value;
-      if (value) await this.plugin.ensureWorkspaceMenus([value]);
+      this.inheritedItems = null;
       this.selectedFolder = null; this.selectedItem = null; this.renderActiveSection();
     });
     button.addEventListener("contextmenu", (event) => {
@@ -176,10 +186,10 @@ export class PieMenuSettingTab extends PluginSettingTab {
     const menu = new Menu();
     menu.addItem((item) => item.setTitle(t("changeIcon")).setIcon("image").onClick(() => {
       const key = workspaceName ?? "__global__";
-      new IconPicker(anchor, this.plugin.settings.workspaceIcons[key] ?? fallbackIcon, async (icon) => {
+      this.openIconPicker(anchor, this.plugin.settings.workspaceIcons[key] ?? fallbackIcon, async (icon) => {
         this.plugin.settings.workspaceIcons[key] = icon;
         await this.plugin.saveSettings(); this.renderActiveSection();
-      }).open();
+      });
     }));
     if (workspaceName) {
       menu.addItem((item) => item.setTitle(t("renameWorkspace")).setIcon("pencil").onClick(() => {
@@ -252,7 +262,18 @@ export class PieMenuSettingTab extends PluginSettingTab {
       }));
   }
 
-  private currentItems(): PieItem[] { return this.plugin.getMenuItems(this.selectedWorkspace); }
+  private openIconPicker(anchor: HTMLElement, icon: string, choose: (value: string) => void): void {
+    this.hide();
+    this.iconPicker = new IconPicker(anchor, icon, choose);
+    this.iconPicker.open();
+  }
+
+  private currentItems(): PieItem[] {
+    const settings = this.plugin.settings;
+    if (!this.selectedWorkspace) return settings.items;
+    const configured = settings.workspaceMenus.find((menu) => menu.workspaceName === this.selectedWorkspace);
+    return configured?.items ?? (this.inheritedItems ??= structuredClone(settings.items));
+  }
 
   private renderRootEditor(parent: HTMLElement): void {
     const list = parent.createDiv({ cls: "oxpm-editor" });
@@ -271,7 +292,7 @@ export class PieMenuSettingTab extends PluginSettingTab {
     back.addEventListener("click", () => { this.selectedFolder = null; this.selectedItem = folder; this.renderActiveSection(); });
     const iconButton = header.createEl("button", { cls: "oxpm-icon-button", attr: { type: "button", "aria-label": t("changeIcon") } });
     setIcon(iconButton, folder.icon);
-    iconButton.addEventListener("click", () => new IconPicker(iconButton, folder.icon, async (icon) => { folder.icon = icon; await this.persist(); }).open());
+    iconButton.addEventListener("click", () => this.openIconPicker(iconButton, folder.icon, async (icon) => { folder.icon = icon; await this.persist(); }));
     const copy = header.createDiv({ cls: "oxpm-folder-header-copy" });
     copy.createDiv({ cls: "oxpm-folder-eyebrow", text: t("folder") });
     copy.createDiv({ cls: "oxpm-folder-header-title", text: folder.label });
@@ -339,7 +360,7 @@ export class PieMenuSettingTab extends PluginSettingTab {
     const handle = card.createSpan({ cls: "oxpm-drag" }); setIcon(handle, "grip-vertical");
     const iconButton = card.createEl("button", { cls: "oxpm-icon-button", attr: { type: "button", "aria-label": t("changeIcon") } });
     setIcon(iconButton, item.icon);
-    iconButton.addEventListener("click", () => new IconPicker(iconButton, item.icon, async (icon) => { item.icon = icon; await this.persist(); }).open());
+    iconButton.addEventListener("click", () => this.openIconPicker(iconButton, item.icon, async (icon) => { item.icon = icon; await this.persist(); }));
     return card;
   }
 
@@ -423,7 +444,11 @@ export class PieMenuSettingTab extends PluginSettingTab {
   private openFolder(folder: CommandFolder): void { this.selectedFolder = folder; this.selectedItem = folder; this.renderActiveSection(); }
 
   private addCommand(owner: ItemOwner): void {
+    const workspace = this.selectedWorkspace;
     new CommandPicker(this.app, this.plugin.registry.list(), async (command) => {
+      if (workspace !== this.selectedWorkspace) return;
+      const current = this.currentItems();
+      if (owner !== current && !current.some((item) => item.type === "folder" && item.children === owner)) return;
       const item: CommandItem = { type: "command", commandId: command.id, label: command.name, icon: command.icon || "command" };
       owner.push(item); this.selectedItem = item; await this.persist();
     }).open();
@@ -458,6 +483,10 @@ export class PieMenuSettingTab extends PluginSettingTab {
   }
 
   private async persist(): Promise<void> {
+    if (this.selectedWorkspace && this.inheritedItems && this.currentItems() === this.inheritedItems) {
+      this.plugin.settings.workspaceMenus.push({ workspaceName: this.selectedWorkspace, items: this.inheritedItems });
+    }
+    this.inheritedItems = null;
     const folderId = this.selectedFolder?.id;
     const selectedWasFolder = this.selectedItem === this.selectedFolder;
     const selectedCommandId = this.selectedItem?.type === "command" ? this.selectedItem.commandId : null;

@@ -31,9 +31,11 @@ export default class SpaceCommandPalettePlugin extends Plugin {
   registry!: CommandRegistry;
   spaceConnector!: WorkspaceConnector;
   private menu!: PieMenu;
+  private settingTab?: PieMenuSettingTab;
   private statusBar!: HTMLElement;
   private pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   private lastPress = 0;
+  private lastWorkspaceAvailable?: boolean;
   private lastWorkspaceName: string | null | undefined;
 
   override async onload(): Promise<void> {
@@ -50,14 +52,15 @@ export default class SpaceCommandPalettePlugin extends Plugin {
     this.registerDomEvent(document, "pointermove", (event: PointerEvent) => { this.pointer = { x: event.clientX, y: event.clientY }; }, { passive: true });
     this.addCommand({ id: "open-palette", name: this.text("openPalette"), callback: () => this.openPalette() });
     this.addCommand({ id: "open-pie-menu", name: this.text("openPie"), callback: () => this.handlePieTrigger() });
-    this.addSettingTab(new PieMenuSettingTab(this.app, this));
+    this.settingTab = new PieMenuSettingTab(this.app, this);
+    this.addSettingTab(this.settingTab);
     this.app.workspace.onLayoutReady(() => this.syncWorkspace(true));
     this.registerEvent(this.app.workspace.on("layout-change", () => this.syncWorkspace()));
     this.registerInterval(window.setInterval(() => this.syncWorkspace(), 500));
     this.updateStatus();
   }
 
-  override onunload(): void { this.menu.destroy(); }
+  override onunload(): void { this.settingTab?.hide(); this.menu?.destroy(); }
 
   text(key: CopyKey): string { return COPY[this.settings.language]?.[key] ?? COPY.en[key]; }
 
@@ -71,20 +74,6 @@ export default class SpaceCommandPalettePlugin extends Plugin {
   getMenuItems(workspaceName: string | null): PieItem[] {
     if (!workspaceName) return this.settings.items;
     return this.settings.workspaceMenus.find((menu) => menu.workspaceName === workspaceName)?.items ?? this.settings.items;
-  }
-
-  async ensureWorkspaceMenus(names: string[]): Promise<void> {
-    let changed = false;
-    for (const workspaceName of names) {
-      if (!this.settings.workspaceMenus.some((menu) => menu.workspaceName === workspaceName)) {
-        const items = normalizeSettings({ items: this.settings.items }, this.settings.locale).items;
-        this.settings.workspaceMenus.push({ workspaceName, items }); changed = true;
-      }
-      if (!this.settings.bindings.some((binding) => binding.workspaceName === workspaceName)) {
-        this.settings.bindings.push({ workspaceName, commands: [] }); changed = true;
-      }
-    }
-    if (changed) await this.saveSettings();
   }
 
   getBinding(workspaceName: string): WorkspaceBinding {
@@ -126,7 +115,9 @@ export default class SpaceCommandPalettePlugin extends Plugin {
 
   private syncWorkspace(force = false): void {
     const name = this.spaceConnector.getActiveWorkspaceName();
-    if (!force && name === this.lastWorkspaceName) return;
+    const available = this.spaceConnector.isAvailable();
+    if (!force && name === this.lastWorkspaceName && available === this.lastWorkspaceAvailable) return;
+    this.lastWorkspaceAvailable = available;
     this.lastWorkspaceName = name; this.updateStatus();
   }
 

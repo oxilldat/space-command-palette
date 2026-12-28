@@ -14,6 +14,7 @@ export class CommandPicker extends FuzzySuggestModal<ObsidianCommand> {
 }
 
 export class IconPicker {
+  private openTimer: number | undefined;
   private popover: HTMLElement | null = null;
   private readonly icons = [...new Set(getIconIds().map((id) => id.replace(/^lucide-/, "")))].sort();
   private onOutside: ((event: MouseEvent) => void) | null = null;
@@ -53,7 +54,8 @@ export class IconPicker {
       this.anchor.focus();
     };
     this.onScroll = (event) => { if (this.popover && !this.popover.contains(event.target as Node)) this.close(); };
-    window.setTimeout(() => {
+    this.openTimer = window.setTimeout(() => {
+      this.openTimer = undefined;
       search.focus();
       document.addEventListener("mousedown", this.onOutside!);
       document.addEventListener("keydown", this.onKey!);
@@ -78,6 +80,8 @@ export class IconPicker {
   }
 
   close(): void {
+    window.clearTimeout(this.openTimer);
+    this.openTimer = undefined;
     if (this.onOutside) document.removeEventListener("mousedown", this.onOutside);
     if (this.onKey) document.removeEventListener("keydown", this.onKey);
     if (this.onScroll) window.removeEventListener("scroll", this.onScroll, true);

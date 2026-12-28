@@ -48,3 +48,22 @@ export function radialSlotCount(itemCount: number): number {
   return Math.max(4, Math.max(0, Math.floor(itemCount)));
 }
 
+export const SUBMENU_EXPANSION = 46;
+
+/** Reserve the outer ring before opening it, so expanding a folder keeps the center fixed. */
+export function fitRadialMenu(
+  point: { x: number; y: number },
+  preferredRadius: number,
+  hasSubmenu: boolean,
+  width: number,
+  height: number,
+): { center: { x: number; y: number }; radius: number; scale: number } {
+  const outerRadius = preferredRadius + (hasSubmenu ? SUBMENU_EXPANSION : 0);
+  const margin = 12;
+  const scale = Math.min(1, Math.max(1, Math.min(width, height) / 2 - margin) / outerRadius);
+  const extent = outerRadius * scale + margin;
+  const fit = (coordinate: number, size: number): number =>
+    size < 2 * extent ? size / 2 : Math.max(extent, Math.min(size - extent, coordinate));
+  return { center: { x: fit(point.x, width), y: fit(point.y, height) }, radius: preferredRadius * scale, scale };
+}
+

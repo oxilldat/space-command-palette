@@ -1,6 +1,6 @@
 import { Notice, setIcon } from "obsidian";
 import type { CommandFolder, PieItem } from "./core/types";
-import { annularSectorPolygon, radialSlotCount, sectorPolygon } from "./core/geometry";
+import { annularSectorPolygon, radialSlotCount, sectorPolygon, fitRadialMenu, SUBMENU_EXPANSION } from "./core/geometry";
 import { t } from "./i18n";
 
 export class PieMenu {
@@ -13,6 +13,7 @@ export class PieMenu {
   private submenuButtons: HTMLButtonElement[] = [];
   private menuCenter = { x: 0, y: 0 };
   private menuRadius = 92;
+  private menuScale = 1;
 
   constructor(private readonly execute: (id: string) => boolean) {}
 
@@ -50,7 +51,11 @@ export class PieMenu {
     const overlay = this.overlay;
     if (!overlay) return;
     overlay.empty();
-    const safe = this.safeCenter(point, radius, activeFolder !== null);
+    const hasSubmenu = items.some((item) => item.type === "folder" && item.children.length > 0);
+    const fitted = fitRadialMenu(point, radius, hasSubmenu, window.innerWidth, window.innerHeight);
+    const safe = fitted.center;
+    radius = fitted.radius;
+    this.menuScale = fitted.scale;
     this.menuCenter = safe;
     this.menuRadius = radius;
     const center = overlay.createEl("button", { cls: "oxpm-center", attr: { type: "button", "aria-label": t("close") } });
@@ -67,7 +72,7 @@ export class PieMenu {
     }
 
     const outerRadius = radius;
-    const innerRadius = Math.max(40, Math.round(radius * 0.56));
+    const innerRadius = Math.min(radius * 0.8, Math.max(40, Math.round(radius * 0.56)));
     const slotCount = radialSlotCount(items.length);
     items.forEach((item, index) => {
       const angle = -Math.PI / 2 + ((index + 0.5) * Math.PI * 2) / slotCount;
@@ -129,8 +134,8 @@ export class PieMenu {
     const count = folder.children.length;
     const fanSpan = Math.min(Math.PI * 0.92, Math.max(0.7, count * 0.48));
     const segment = fanSpan / count;
-    const innerRadius = rootRadius + 6;
-    const outerRadius = rootRadius + 46;
+    const innerRadius = rootRadius + 6 * this.menuScale;
+    const outerRadius = rootRadius + SUBMENU_EXPANSION * this.menuScale;
     const start = folderAngle - fanSpan / 2;
 
     folder.children.forEach((item, index) => {
@@ -227,12 +232,5 @@ export class PieMenu {
     this.commandNames = names;
   }
 
-  private safeCenter(point: { x: number; y: number }, radius: number, hasSubmenu: boolean): { x: number; y: number } {
-    const margin = radius + (hasSubmenu ? 68 : 12);
-    return {
-      x: Math.max(margin, Math.min(window.innerWidth - margin, point.x)),
-      y: Math.max(margin, Math.min(window.innerHeight - margin, point.y))
-    };
-  }
 }
 
