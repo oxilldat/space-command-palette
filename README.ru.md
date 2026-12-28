@@ -1,10 +1,9 @@
-![Obsidian 1.13.0+](https://img.shields.io/badge/Obsidian-1.13.0%2B-16858D)
+<p align="center"><img src="https://img.shields.io/badge/Obsidian-1.13.0%2B-16858D" alt="Obsidian 1.13.0+"></p>
 
 <p align="center"><img src="docs/readme/cover.png" alt="Space Command Palette для Obsidian" width="100%"></p>
 
-[English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
-
-[Демонстрация](#демонстрация) · [Начало работы: новичкам](#начало-работы-новичкам) · [Начало работы: продвинутым](#начало-работы-продвинутым) · [Поддержка](#поддержка) · [MIT License](LICENSE)
+<p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a><br>
+<a href="#демонстрация">Демонстрация</a> · <a href="#начало-работы-новичкам">Начало работы: новичкам</a> · <a href="#начало-работы-продвинутым">Начало работы: продвинутым</a> · <a href="#поддержка">Поддержка</a> · <a href="LICENSE">MIT License</a></p>
 
 Space Command Palette добавляет палитру с поиском по командам и круговое меню для каждого сохранённого пространства Obsidian.
 

@@ -1,10 +1,9 @@
-![Obsidian 1.13.0+](https://img.shields.io/badge/Obsidian-1.13.0%2B-16858D)
+<p align="center"><img src="https://img.shields.io/badge/Obsidian-1.13.0%2B-16858D" alt="Obsidian 1.13.0+"></p>
 
 <p align="center"><img src="docs/readme/cover.png" alt="Space Command Palette for Obsidian" width="100%"></p>
 
-[English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
-
-[Demo](#demo) · [Get started: Beginner](#get-started-beginner) · [Get started: Advanced](#get-started-advanced) · [Support](#support) · [MIT License](LICENSE)
+<p align="center"><a href="README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a><br>
+<a href="#demo">Demo</a> · <a href="#get-started-beginner">Get started: Beginner</a> · <a href="#get-started-advanced">Get started: Advanced</a> · <a href="#support">Support</a> · <a href="LICENSE">MIT License</a></p>
 
 Space Command Palette adds a searchable command palette and a radial menu to each saved Obsidian workspace.
 
